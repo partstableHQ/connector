@@ -3,11 +3,11 @@ package api
 import (
 	"bytes"
 	"context"
+	crand "crypto/rand"
+	"encoding/binary"
 	"encoding/json"
 	"fmt"
 	"io"
-	crand "crypto/rand"
-	"encoding/binary"
 	"net/http"
 	"net/url"
 	"strings"
