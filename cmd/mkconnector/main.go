@@ -128,19 +128,19 @@ func generate(args []string) {
 	}
 	sig := ed25519.Sign(priv, manifest)
 
-	if err := os.MkdirAll(*out, 0o755); err != nil {
+	if err := os.MkdirAll(*out, 0o750); err != nil {
 		die("mkdir %s: %v", *out, err)
 	}
-	if err := os.WriteFile(filepath.Join(*out, "connector.yaml"), manifest, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(*out, "connector.yaml"), manifest, 0o600); err != nil {
 		die("write manifest: %v", err)
 	}
 	sigText := fmt.Sprintf("unofficial minisign-compatible: ed25519\n%s\n",
 		base64.StdEncoding.EncodeToString(sig))
-	if err := os.WriteFile(filepath.Join(*out, "connector.sig"), []byte(sigText), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(*out, "connector.sig"), []byte(sigText), 0o600); err != nil {
 		die("write signature: %v", err)
 	}
 	pubFile := filepath.Join(*out, "connector.pub")
-	if err := os.WriteFile(pubFile, []byte(base64.StdEncoding.EncodeToString(priv.Public().(ed25519.PublicKey))+"\n"), 0o644); err != nil {
+	if err := os.WriteFile(pubFile, []byte(base64.StdEncoding.EncodeToString(priv.Public().(ed25519.PublicKey))+"\n"), 0o600); err != nil {
 		die("write public key: %v", err)
 	}
 
@@ -197,7 +197,7 @@ func runVerify(args []string) error {
 	if pubFile == "" {
 		pubFile = filepath.Join(*bundle, "connector.pub")
 	}
-	pubRaw, err := os.ReadFile(pubFile)
+	pubRaw, err := os.ReadFile(filepath.Clean(pubFile)) // #nosec G304 -- CLI operator-supplied public key path
 	if err != nil {
 		return fmt.Errorf("read public key: %w", err)
 	}
@@ -232,7 +232,7 @@ func keygen(args []string) {
 // loadOrCreateKey reads an ed25519 private key (base64 file) or creates and
 // stores a fresh one. The key file is the company's signing identity.
 func loadOrCreateKey(path string) ed25519.PrivateKey {
-	if raw, err := os.ReadFile(path); err == nil {
+	if raw, err := os.ReadFile(filepath.Clean(path)); err == nil { // #nosec G304 -- CLI operator-supplied signing key path
 		key, err := base64.StdEncoding.DecodeString(strings.TrimSpace(string(raw)))
 		if err != nil || len(key) != ed25519.PrivateKeySize {
 			die("%s is not a valid ed25519 private key file", path)

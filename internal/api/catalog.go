@@ -6,7 +6,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"math/rand"
+	crand "crypto/rand"
+	"encoding/binary"
 	"net/http"
 	"net/url"
 	"strings"
@@ -254,7 +255,7 @@ func tdsSubsFull(ctx context.Context, pn string) []tdsSub {
 	}
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) PartsTableConnector/1.0")
-	resp, err := catalogClient.Do(req)
+	resp, err := catalogClient.Do(req) // #nosec G704 -- fixed ProductionTDSURL constant + PathEscape(pn)
 	if err != nil {
 		return nil
 	}
@@ -283,7 +284,9 @@ func tdsSubsFull(ctx context.Context, pn string) []tdsSub {
 // errors and 5xx — the edge intermittently drops single requests. Returns
 // the raw response body and status so callers can show honest send state.
 func a2aSend(ctx context.Context, dataType, text string, data map[string]any) ([]byte, int, error) {
-	msgID := fmt.Sprintf("ptc-%d-%04d", time.Now().UnixMilli(), rand.Intn(10000))
+	var rb [2]byte
+	_, _ = crand.Read(rb[:])
+	msgID := fmt.Sprintf("ptc-%d-%04d", time.Now().UnixMilli(), int(binary.BigEndian.Uint16(rb[:]))%10000)
 	env := map[string]any{
 		"jsonrpc": "2.0",
 		"id":      msgID,

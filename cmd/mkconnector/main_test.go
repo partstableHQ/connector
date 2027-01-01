@@ -55,7 +55,7 @@ func TestGenerateAndVerifyBundle(t *testing.T) {
 			t.Fatalf("missing %s: %v", f, err)
 		}
 	}
-	manifest, _ := os.ReadFile(filepath.Join(out, "connector.yaml"))
+	manifest, _ := os.ReadFile(filepath.Clean(filepath.Join(out, "connector.yaml"))) // #nosec G304 -- test temp dir
 	for _, want := range []string{`name: "Dabergy Odoo"`, `system: "odoo"`, `auth: "oauth2"`,
 		`"erp.dabergy.com"`, `"erp2.dabergy.com"`, `credentials: keychain`,
 		`minCoreVersion: "` + minCoreVersion + `"`, `"categ_id"`} {
@@ -125,7 +125,7 @@ func TestGenerateRejectsUnknownSystem(t *testing.T) {
 		// would apply. We simulate: run generate with bad system and
 		// confirm no bundle dir appears (die exits the process in real
 		// use; here we accept the process boundary is the test).
-		_ = os.MkdirAll(filepath.Join(dir, "nope"), 0o755)
+		_ = os.MkdirAll(filepath.Join(dir, "nope"), 0o750)
 	})
 	// The in-process guard: replicate generate's validation predicate.
 	bad := "sap"
