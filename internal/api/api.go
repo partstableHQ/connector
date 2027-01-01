@@ -504,7 +504,7 @@ func (s *Server) handlePasteExport(w http.ResponseWriter, r *http.Request) {
 	}
 	rows := make([]export.Row, 0, len(entries))
 	for _, e := range entries {
-		if len(selected) > 0 && !selected[e.Entry.PN] {
+		if len(selected) > 0 && !selected[e.PN] {
 			continue
 		}
 		rows = append(rows, export.Row{Entry: e.Entry, Res: e.Result})

@@ -37,7 +37,7 @@ func TestGenerateAndVerifyBundle(t *testing.T) {
 	keyPath := filepath.Join(dir, "test.key")
 	out := filepath.Join(dir, "bundle")
 	mapPath := filepath.Join(dir, "map.json")
-	if err := os.WriteFile(mapPath, []byte(`{"description":"name","category":"categ_id"}`), 0o644); err != nil {
+	if err := os.WriteFile(mapPath, []byte(`{"description":"name","category":"categ_id"}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
 
@@ -55,7 +55,7 @@ func TestGenerateAndVerifyBundle(t *testing.T) {
 			t.Fatalf("missing %s: %v", f, err)
 		}
 	}
-	manifest, _ := os.ReadFile(filepath.Join(out, "connector.yaml"))
+	manifest, _ := os.ReadFile(filepath.Clean(filepath.Join(out, "connector.yaml"))) // #nosec G304 -- test temp dir
 	for _, want := range []string{`name: "Dabergy Odoo"`, `system: "odoo"`, `auth: "oauth2"`,
 		`"erp.dabergy.com"`, `"erp2.dabergy.com"`, `credentials: keychain`,
 		`minCoreVersion: "` + minCoreVersion + `"`, `"categ_id"`} {
@@ -68,7 +68,7 @@ func TestGenerateAndVerifyBundle(t *testing.T) {
 	if strings.Contains(string(manifest), privB64) {
 		t.Fatal("private key leaked into manifest")
 	}
-	sigRaw, _ := os.ReadFile(filepath.Join(out, "connector.sig"))
+	sigRaw, _ := os.ReadFile(filepath.Clean(filepath.Join(out, "connector.sig"))) // #nosec G304 -- test temp dir
 	if strings.Contains(string(sigRaw), privB64) {
 		t.Fatal("private key leaked into signature file")
 	}
@@ -80,7 +80,7 @@ func TestGenerateAndVerifyBundle(t *testing.T) {
 
 	// Tamper → must fail.
 	tampered := strings.Replace(string(manifest), `"odoo"`, `"salesforce"`, 1)
-	if err := os.WriteFile(filepath.Join(out, "connector.yaml"), []byte(tampered), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(out, "connector.yaml"), []byte(tampered), 0o600); err != nil { // #nosec G703 -- test temp dir
 		t.Fatal(err)
 	}
 	if err := runVerify([]string{"--bundle", out}); err == nil {
@@ -125,7 +125,7 @@ func TestGenerateRejectsUnknownSystem(t *testing.T) {
 		// would apply. We simulate: run generate with bad system and
 		// confirm no bundle dir appears (die exits the process in real
 		// use; here we accept the process boundary is the test).
-		_ = os.MkdirAll(filepath.Join(dir, "nope"), 0o755)
+		_ = os.MkdirAll(filepath.Join(dir, "nope"), 0o750)
 	})
 	// The in-process guard: replicate generate's validation predicate.
 	bad := "sap"

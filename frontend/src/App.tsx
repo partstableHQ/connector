@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react';
 import HomeView from './views/HomeView';
+import ExchangeMapView from './views/ExchangeMapView';
+import UploadStockView from './views/UploadStockView';
 import SettingsView from './views/SettingsView';
 import { API, type Health } from './api';
 
-type View = 'home' | 'settings';
+type View = 'home' | 'exchange' | 'upload' | 'settings';
 
 export type Theme = 'light' | 'dark';
 
@@ -21,12 +23,21 @@ export default function App() {
       .catch(() => {});
   }, []);
 
-  // Theme is applied at the document root; every surface keys off
-  // [data-theme] in index.css.
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('pt-theme', theme);
   }, [theme]);
+
+  const tabStyle = (active: boolean) => ({
+    padding: '6px 12px',
+    borderRadius: 7,
+    border: 'none',
+    background: active ? '#0055DD' : 'transparent',
+    color: active ? '#fff' : 'inherit',
+    fontSize: 12.5,
+    fontWeight: 600,
+    cursor: 'pointer',
+  });
 
   return (
     <>
@@ -41,6 +52,11 @@ export default function App() {
             PartsTable <span className="brand-sub">Connector</span>
           </span>
         </div>
+        <nav aria-label="Primary" style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+          <button type="button" style={tabStyle(view === 'home')} onClick={() => setView('home')}>Multi-Part Search</button>
+          <button type="button" style={tabStyle(view === 'exchange')} onClick={() => setView('exchange')}>Broker Exchange &amp; Map</button>
+          <button type="button" style={tabStyle(view === 'upload')} onClick={() => setView('upload')}>List Your Stock</button>
+        </nav>
         <span className="account">{health?.auth?.signed_in ? health.auth.email : ''}</span>
         <span className="vintage">
           {health?.compendium
@@ -65,6 +81,8 @@ export default function App() {
       </header>
       <main className="content">
         {view === 'home' && <HomeView />}
+        {view === 'exchange' && <ExchangeMapView />}
+        {view === 'upload' && <UploadStockView />}
         {view === 'settings' && (
           <SettingsView health={health} onHealth={setHealth} theme={theme} onTheme={setTheme} />
         )}
