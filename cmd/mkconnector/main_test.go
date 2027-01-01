@@ -80,7 +80,7 @@ func TestGenerateAndVerifyBundle(t *testing.T) {
 
 	// Tamper → must fail.
 	tampered := strings.Replace(string(manifest), `"odoo"`, `"salesforce"`, 1)
-	if err := os.WriteFile(filepath.Join(out, "connector.yaml"), []byte(tampered), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(out, "connector.yaml"), []byte(tampered), 0o600); err != nil { // #nosec G703 -- test temp dir
 		t.Fatal(err)
 	}
 	if err := runVerify([]string{"--bundle", out}); err == nil {
